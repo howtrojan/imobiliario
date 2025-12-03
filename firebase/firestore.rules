@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() { return request.auth != null; }
+    function companyId() { return request.auth.token.companyId; }
+    function sameCompany(resourceCompanyId) { return resourceCompanyId == companyId(); }
+
+    match /companies/{id} {
+      allow read, write: if isAuthenticated() && sameCompany(id);
+    }
+
+    match /users/{id} {
+      allow read, write: if isAuthenticated() && sameCompany(get(/databases/$(database)/documents/users/$(id)).data.companyId);
+    }
+
+    match /{collection}/{doc} {
+      allow read, write: if isAuthenticated() && sameCompany(resource.data.companyId);
+    }
+  }
+}
+
